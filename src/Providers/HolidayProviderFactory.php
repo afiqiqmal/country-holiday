@@ -29,7 +29,8 @@ class HolidayProviderFactory
         $normalizedCountry = ! in_array($country, array_keys(self::$providers)) ?
             'anonymous' : strtolower($country);
 
-        if (!isset(self::$providers[$normalizedCountry])) {
+        // The country name becomes part of the request URL, so only allow URL slug characters.
+        if (!isset(self::$providers[$normalizedCountry]) || !preg_match('/^[a-z0-9-]+$/i', $country)) {
             throw new CountryNotSupportedException(
                 "Holiday provider not found for country: {$country}"
             );

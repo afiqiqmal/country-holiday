@@ -5,6 +5,7 @@ namespace Holiday\Tests;
 require_once __DIR__ .'/../vendor/autoload.php';
 require_once __DIR__ .'/Support/Fixtures.php';
 
+use Holiday\Exception\CountryNotSupportedException;
 use Holiday\Holiday;
 use Holiday\Providers\HolidayProviderFactory;
 use Holiday\Tests\Support\Fixtures;
@@ -160,5 +161,12 @@ class HolidayTest extends TestCase
 
         $this->assertFalse($response['status']);
         $this->assertNotEmpty($response['error_messages']);
+    }
+
+    public function testCountryNameCannotChangeTheRequestPath()
+    {
+        $this->expectException(CountryNotSupportedException::class);
+
+        $this->holiday('../malaysia')->ofYear(self::YEAR)->get();
     }
 }

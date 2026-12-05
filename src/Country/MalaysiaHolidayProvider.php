@@ -21,6 +21,7 @@ class MalaysiaHolidayProvider extends AbstractCountryHolidayProvider
         'Putrajaya',
         'Sabah',
         'Sarawak',
+        'Sabah',
         'Selangor',
         'Terengganu'
     ];

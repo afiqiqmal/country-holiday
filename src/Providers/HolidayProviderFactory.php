@@ -26,11 +26,11 @@ class HolidayProviderFactory
      */
     public static function create(string $country, ?HttpBrowser $client = null): HolidayProviderInterface
     {
-        $normalizedCountry = ! in_array($country, array_keys(self::$providers)) ?
-            'anonymous' : strtolower($country);
+        $country = strtolower($country);
+        $normalizedCountry = isset(self::$providers[$country]) ? $country : 'anonymous';
 
         // The country name becomes part of the request URL, so only allow URL slug characters.
-        if (!isset(self::$providers[$normalizedCountry]) || !preg_match('/^[a-z0-9-]+$/i', $country)) {
+        if (!isset(self::$providers[$normalizedCountry]) || !preg_match('/^[a-z0-9-]+\z/', $country)) {
             throw new CountryNotSupportedException(
                 "Holiday provider not found for country: {$country}"
             );

@@ -16,12 +16,6 @@ class Holiday
     private int|null $month = null;
     private bool $groupByMonth = false;
 
-    private array $months = [
-        1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
-        5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
-        9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December'
-    ];
-
     /**
      * Create a new HolidayManager.
      *
@@ -229,92 +223,73 @@ class Holiday
      */
     private function processResults(array $result): array
     {
-        if (!$result['status']) {
-            return $result;
-        }
-
         // Filter by month if specified
         if ($this->month !== null) {
-            $result['data'] = array_values($this->filterBySpecificMonth($result['data']));
+            $result['data'] = $this->eachList($result['data'], $this->filterBySpecificMonth(...));
         }
 
         // Group by month if requested
         if ($this->groupByMonth) {
-            $result['data'] = array_values($this->groupHolidaysByMonth($result['data']));
+            $result['data'] = $this->eachList($result['data'], $this->groupHolidaysByMonth(...));
         }
 
         return $result;
     }
 
     /**
-     * Filter holidays by specific month.
+     * Change every list of holidays. A country without regions has one list, the others have one per region and year.
      *
      * @param array $data Holiday data
-     * @return array Filtered holiday data
+     * @param callable $change Receives and returns a list of holidays
+     * @return array Changed holiday data
      */
-    private function filterBySpecificMonth(array $data): array
+    private function eachList(array $data, callable $change): array
     {
+        if (! isset($data[0]['collection'])) {
+            return $change($data);
+        }
+
         foreach ($data as &$regionalData) {
             foreach ($regionalData['collection'] as &$yearCollection) {
-                $yearCollection['data'] = array_values(
-                    array_filter(
-                        $yearCollection['data'],
-                        function ($holiday) use ($yearCollection) {
-
-                            if (! isset($holiday['date'])) {
-                                return false;
-                            }
-
-                            $month = date('F', strtotime($holiday['date']));
-                            return strtolower($month) ===
-                                strtolower($this->months[$this->month]);
-                        }
-                    )
-                );
+                $yearCollection['data'] = $change($yearCollection['data']);
             }
+            unset($yearCollection);
         }
+
         return $data;
+    }
+
+    /**
+     * Filter holidays by specific month.
+     *
+     * @param array $holidays List of holidays
+     * @return array Filtered list
+     */
+    private function filterBySpecificMonth(array $holidays): array
+    {
+        return array_values(array_filter(
+            $holidays,
+            fn ($holiday) => isset($holiday['date']) && (int)date('n', strtotime($holiday['date'])) === $this->month
+        ));
     }
 
     /**
      * Group holidays by month.
      *
-     * @param array $data Holiday data
-     * @return array Grouped holiday data
+     * @param array $holidays List of holidays
+     * @return array List of months with their holidays
      */
-    private function groupHolidaysByMonth(array $data): array
+    private function groupHolidaysByMonth(array $holidays): array
     {
-        foreach ($data as &$regionalData) {
-            foreach ($regionalData['collection'] as &$yearCollection) {
-                $groupedHolidays = [];
+        $groupedHolidays = [];
 
-                foreach ($yearCollection['data'] as $holiday) {
-                    if (! $holiday) {
-                        continue;
-                    }
-
-                    $month = date('F', strtotime($holiday['date']));
-
-                    $monthIndex = array_search(
-                        $month,
-                        array_column($groupedHolidays, 'month')
-                    );
-
-                    if ($monthIndex === false) {
-                        $groupedHolidays[] = [
-                            'month' => $month,
-                            'data' => [$holiday]
-                        ];
-                    } else {
-                        $groupedHolidays[$monthIndex]['data'][] = $holiday;
-                    }
-                }
-
-                $yearCollection['data'] = $groupedHolidays;
-            }
+        foreach ($holidays as $holiday) {
+            $month = date('F', strtotime($holiday['date']));
+            $groupedHolidays[$month] ??= ['month' => $month, 'data' => []];
+            $groupedHolidays[$month]['data'][] = $holiday;
         }
 
-        return $data;
+        return array_values($groupedHolidays);
     }
 
     /**

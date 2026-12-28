@@ -169,4 +169,32 @@ class HolidayTest extends TestCase
 
         $this->holiday('../malaysia')->ofYear(self::YEAR)->get();
     }
+
+    public function testMonthFilterAndGroupingWithoutRegions()
+    {
+        $all = $this->holiday('albania')->ofYear(self::YEAR)->get()['data'];
+        $january = $this->holiday('albania')->ofYear(self::YEAR)->filterByMonth(1)->get()['data'];
+        $grouped = $this->holiday('albania')->ofYear(self::YEAR)->groupByMonth()->get()['data'];
+
+        $this->assertNotEmpty($january);
+        $this->assertLessThan(count($all), count($january));
+        $this->assertSame(['January'], array_values(array_unique(array_column($january, 'month'))));
+        $this->assertSame('January', $grouped[0]['month']);
+        $this->assertSame(count($all), array_sum(array_map(fn ($month) => count($month['data']), $grouped)));
+    }
+
+    public function testMonthFilterAppliesWhenOneRegionIsUnknown()
+    {
+        $response = $this->holiday('malaysia')->fromState(['Selangor', 'Nope'], self::YEAR)->filterByMonth(1)->get();
+
+        $this->assertFalse($response['status']);
+        $this->assertSame(['January'], array_values(array_unique(array_column($response['data'][0]['collection'][0]['data'], 'month'))));
+    }
+
+    public function testCountryNameIsNotCaseSensitive()
+    {
+        $response = $this->holiday('Malaysia')->fromState('Malacca', self::YEAR)->get();
+
+        $this->assertTrue($response['status']);
+    }
 }

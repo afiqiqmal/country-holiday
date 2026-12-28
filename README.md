@@ -13,25 +13,22 @@ Parsing National Public Holidays
 
 Declare
 ```php
-$holiday = new Holiday;
-app(Holiday::class); // if bound with laravel refer here - https://laravel.com/docs/11.x/container#contextual-binding
+$holiday = Holiday::for('malaysia');
+$holiday = new Holiday('malaysia');
 ```
 
 
 Holidays in current year
 
 ```php
-Holiday::for('countryName')->fromAllState()->get();
-Holiday::make()->fromAllState()->get();
+Holiday::for('countryName')->fromAllStates()->get();
 ```
 
-Holidays in specific years
+Holidays in a specific year
 
 ```php
 Holiday::for('countryName')->fromAllStates(2017)->get();
-Holiday::for('countryName')->fromAllStates([2017, 2019])->get();
 Holiday::for('countryName')->fromAllStates()->ofYear(2017)->get();
-Holiday::make()->fromAllStates()->ofYear(2017)->get();
 ```
 
 Holidays by region
@@ -44,19 +41,16 @@ Holiday::for('malaysia')->fromState(["Selangor","Malacca"])->get();
 Holidays by region and year
 
 ```php
-Holiday::for('malaysia')->fromState("Selangor","2017")->get();
-Holiday::for('malaysia')->fromState("Selangor", [2017, 2019])->get();
-Holiday::for('malaysia')->fromState(["Selangor","Malacca"], [2017, 2019])->get();
-Holiday::for('malaysia')->fromState(["Selangor","Malacca"])->ofYear([2017, 2019])->get();
+Holiday::for('malaysia')->fromState("Selangor", 2017)->get();
+Holiday::for('malaysia')->fromState(["Selangor","Malacca"])->ofYear(2017)->get();
 ```
 
 
 Group and filter results
 
 ```php
-$holiday = new Holiday;
 Holiday::for('malaysia')->fromAllStates()->groupByMonth()->get();
-Holiday::for('malaysia')->fromAllStates()->filterByMonth(1)->get();  //date('F')
+Holiday::for('malaysia')->fromAllStates()->filterByMonth(1)->get();  // 1 to 12
 ```
 
 ### Requirements
